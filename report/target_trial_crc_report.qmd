@@ -1,0 +1,255 @@
+---
+title: "Target Trial Emulation in Real-World Metastatic Colorectal Cancer"
+subtitle: "First-Line Cytotoxic Chemotherapy With vs. Without Bevacizumab in AACR Project GENIE BPC (CRC v2.0-public)"
+author: "Clinical Data Science & Real-World Evidence Portfolio Study"
+date: last-modified
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    number-sections: true
+    theme: cosmo
+    embed-resources: true
+    code-fold: true
+    fig-align: center
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+```{r setup}
+library(readr)
+library(dplyr)
+library(stringr)
+library(knitr)
+
+root_dir <- normalizePath("..", winslash = "/", mustWork = TRUE)
+consort_df <- read_csv(file.path(root_dir, "outputs/tables/consort_attrition.csv"), show_col_types = FALSE)
+t1_df      <- read_csv(file.path(root_dir, "outputs/tables/table1_baseline.csv"), show_col_types = FALSE)
+miss_df    <- read_csv(file.path(root_dir, "outputs/tables/missingness_summary.csv"), show_col_types = FALSE)
+w_df       <- read_csv(file.path(root_dir, "outputs/tables/ps_weight_diagnostics.csv"), show_col_types = FALSE)
+smd_df     <- read_csv(file.path(root_dir, "outputs/tables/covariate_balance_smd.csv"), show_col_types = FALSE)
+prim_df    <- read_csv(file.path(root_dir, "outputs/tables/primary_and_rmst_results.csv"), show_col_types = FALSE)
+sens_df    <- read_csv(file.path(root_dir, "outputs/tables/sensitivity_analyses.csv"), show_col_types = FALSE)
+sub_df     <- read_csv(file.path(root_dir, "outputs/tables/subgroup_molecular_results.csv"), show_col_types = FALSE)
+ctrl_df    <- read_csv(file.path(root_dir, "outputs/tables/pipeline_controls_results.csv"), show_col_types = FALSE)
+
+unadj_row <- prim_df |> filter(str_detect(model, "^Unadjusted"))
+siptw_row <- prim_df |> filter(str_detect(model, "^Primary"))
+ow_row    <- prim_df |> filter(str_detect(model, "^Co-Primary"))
+dr_row    <- sens_df |> filter(str_detect(analysis, "^Doubly Robust"))
+```
+
+## Executive Summary & Up-Front Limitations {.unnumbered}
+
+::: {.callout-important}
+### Scope, Non-Causal Interpretation & Key Study Limitations Stated Up Front
+This study is a **methodological real-world evidence (RWE) target trial emulation** conducted on the **AACR Project GENIE Biopharma Collaborative (BPC) Colorectal Cancer (`CRC v2.0-public`, `syn39433168`)** cohort ($N = 1,485$ patients across MSK, DFCI, and VICC). All findings represent **observational associations**, not definitive causal effects, and must be interpreted under five core constraints:
+
+1. **Modest sample size & subgroup power:** After applying target-trial eligibility criteria and left-truncation risk-set adjustment, the primary analytic cohort comprises **$N = 382$ patients** ($123$ `Chemo + Bevacizumab`, $259$ `Chemo Alone`; $202$ `rwPFS` events), yielding wide confidence intervals and underpowered molecular subgroup analyses.
+2. **Historical treatment era (2014–2018 sequencing window):** First-line care predates modern standard-of-care targeted/immunotherapy regimens (e.g., first-line pembrolizumab in MSI-H/dMMR mCRC and encorafenib + cetuximab in *BRAF* V600E mCRC).
+3. **Real-world endpoint precision:** PRISSMM-curated real-world progression-free survival (`rwPFS`) relies on routine clinical imaging schedules and oncologist documentation rather than fixed-interval RECIST v1.1 trial scans, and regimen-level censoring interacts with planned oxaliplatin maintenance de-escalation.
+4. **Genomic registry selection & left-truncation survivor depletion:** Inclusion in Project GENIE requires surviving and being selected for institutional next-generation sequencing (NGS) at an academic referral center—empirically confirmed in our Phase 4 validation diagnostic, where **49.4% (38/77)** of *BRAF* V600E mCRC patients progressed prior to NGS report return.
+5. **Unmeasured confounding:** Critical clinical determinants of bevacizumab withholding—including **ECOG performance status**, recent surgery or wound-healing/bleeding risk, arterial thromboembolic comorbidity, and upfront surgical conversion intent—are uncurated in `CRC v2.0-public`.
+:::
+
+### Key Empirical Takeaway
+In unadjusted delayed-entry survival analysis, adding first-line bevacizumab appeared **spuriously associated with worse progression-free survival** (**unadjusted HR = `r sprintf("%.2f", unadj_row$hr)`**, 95% CI `r sprintf("%.2f–%.2f", unadj_row$ci_low, unadj_row$ci_high)`, $p = `r sprintf("%.4f", unadj_row$p_value)`$), driven by severe confounding by indication: patients prescribed bevacizumab had substantially higher multi-organ metastatic burden, markedly higher rates of prior adjuvant therapy failure with switching to irinotecan backbones ($\max |\text{SMD}| = 0.820$), and large institutional practice differences ($\max |\text{SMD}| = 0.587$).
+
+After pre-specified multiple imputation ($m = 20$) and propensity score weighting:
+
+- **Primary Stabilized IPTW (ATE):** **HR = `r sprintf("%.2f", siptw_row$hr)`** (95% CI `r sprintf("%.2f–%.2f", siptw_row$ci_low, siptw_row$ci_high)`, $p = `r sprintf("%.2f", siptw_row$p_value)`$), shifting weighted median `rwPFS` from **7.2 months** (`Chemo Alone`) to **9.6 months** (`Chemo + Bevacizumab`) and closely aligning in magnitude with the pivotal Phase III **NO16966** FOLFOX/CAPOX $\pm$ bevacizumab randomized trial ($\text{HR} = 0.83$, median PFS $9.4$ vs. $8.0$ months), though confidence intervals span unity.
+- **Doubly Robust Estimator (pre-specified for residual $|\text{SMD}| \ge 0.10$):** **HR = `r sprintf("%.2f", dr_row$hr)`** (95% CI `r sprintf("%.2f–%.2f", dr_row$ci_low, dr_row$ci_high)`, $p = `r sprintf("%.3f", dr_row$p_value)`$).
+- **Co-Primary Overlap Weighting (ATO, exact covariate balance $\max |\text{SMD}| = 0.000$):** **HR = `r sprintf("%.2f", ow_row$hr)`** (95% CI `r sprintf("%.2f–%.2f", ow_row$ci_low, ow_row$ci_high)`, $p = `r sprintf("%.2f", ow_row$p_value)`$).
+- **Non-Proportional Hazards & Restricted Mean Survival Time (RMST):** Because weighted survival curves separate during active first-line treatment (months 0–14) and converge thereafter (Schoenfeld $p = 0.0026$), pre-specified 12-month left-truncated RMST differences better summarize early benefit: **`r sprintf("%+.2f", siptw_row$rmst_diff_12m)` months** (95% CI `r sprintf("%+.2f to %+.2f", siptw_row$ci_low_diff_12m, siptw_row$ci_high_diff_12m)`) under sIPTW and **`r sprintf("%+.2f", ow_row$rmst_diff_12m)` months** (95% CI `r sprintf("%+.2f to %+.2f", ow_row$ci_low_diff_12m, ow_row$ci_high_diff_12m)`) under Overlap Weighting.
+
+---
+
+## Research Question & Pre-Specified Target Trial Protocol
+
+### Pre-Registration Audit Trail
+To prevent outcome-driven specification searches, the complete relational data map (`docs/data_map.md`) and target trial protocol (`docs/protocol.md`) were authored from the 150-page *GENIE BPC CRC v2.0-public Analytic Data Guide* and committed to Git (`3b2ae4f`) **before downloading any patient-level data**. During post-download schema verification (`878ad9b`), all 90 survival, progression, death, TTNT, and clinical response columns were programmatically stripped upon file load prior to any inspection.
+
+### Target Trial vs. Observational Emulation Summary
+
+| Protocol Element | Target Randomized Trial | GENIE BPC (`CRC v2.0-public`) Emulation |
+|---|---|---|
+| **Population** | Adults ($\ge 18$ y) with histologically confirmed metastatic colorectal adenocarcinoma initiating 1L metastatic systemic chemotherapy; no concurrent trial drugs or active second primary therapy. | First index CRC (`redcap_ca_index == "Yes"`), `redacted == "No"`, de novo `stage_dx == "Stage IV"` or Stage I–III with post-diagnosis distant recurrence (`dmets_stage_i_iii == 1`), age $\ge 18$ at $T_0$, no non-index systemic regimen in $[-180, 0]$d, `drugs_ct_yn != "Yes"`, standard systemic route (excluding hepatic arterial infusion `Floxuridine`). |
+| **Treatment Strategies** | **Arm 1:** 1L `5-FU`/`capecitabine` ($\pm$ `leucovorin`) + `oxaliplatin` and/or `irinotecan` **+ `bevacizumab`**.<br>**Arm 2:** Same cytotoxic backbone **without `bevacizumab`** or other biologics. | Extracted from `drugs_drug_1`–`drugs_drug_5` on earliest metastatic regimen: (`Fluorouracil` or `Capecitabine`) + (`Oxaliplatin` and/or `Irinotecan Hydrochloride`) $\pm$ `Leucovorin Calcium`, with vs. without `Bevacizumab` ($\le 28$d of regimen start); competing biologics (`Cetuximab`, `Panitumumab`, immunotherapy) excluded. |
+| **Time Zero ($T_0$) & Left Truncation** | Randomization / Day 1 of 1L metastatic therapy; all patients at risk from $t = 0$. | $T_0 = \text{dob\_ca\_dx\_days} + \text{dx\_reg\_start\_int}$ aligned in both arms. **Delayed entry (left truncation)** at $L_i = \max(0, \text{dob\_cpt\_report\_days} - T_0)$ (`cpt_report_post_death == 0`, requiring $Y_i > L_i$) prevents pre-NGS immortal time. |
+| **Primary Outcome** | Progression-free survival (radiological progression or death). | MSK SCC-derived regimen `rwPFS-I-or-M` (`tt_pfs_i_or_m_g_days`, `pfs_i_or_m_g_status`): earliest of radiologist progression, medical oncologist progression, or hybrid death (EHR + Tumor Registry + NDI), censored at next regimen start or `dob_lastalive_int`. |
+| **Confounding Control** | Stratified randomization. | Multiple imputation ($m = 20$) + logistic propensity score weighting across 16 pre-$T_0$ clinical, anatomical, institutional, temporal, laboratory (`log10_cea`), and panel-aware molecular (*RAS*, *BRAF* V600E, MSI/MMR) covariates: primary **stabilized IPTW (ATE)** and co-primary **Overlap Weighting (ATO)**. |
+
+---
+
+## Cohort Construction & CONSORT Attrition
+
+Out of **$1,485$** patients in `patient_level_dataset.csv`, **$1,282$ ($86.3\%$)** had metastatic CRC ($701$ de novo Stage IV; $581$ recurrent Stage I–III), **$868$** initiated an eligible non-trial 1L fluoropyrimidine + oxaliplatin/irinotecan backbone ($\pm$ bevacizumab), and **$382$** remained event-free and uncensored at their delayed-entry NGS report date ($L_i$) to form the primary risk-set cohort (**$123$ `Chemo + Bevacizumab` [32.2%]**; **$259$ `Chemo Alone` [67.8%]**).
+
+![CONSORT-Style Cohort Attrition Flow Diagram](../outputs/figures/consort_flow.png){width=95%}
+
+```{r consort-table}
+consort_df |>
+  transmute(
+    Step = step_num,
+    `Eligibility Criterion` = step_label,
+    `Entering` = format(n_previous, big.mark = ","),
+    `Excluded` = format(n_excluded, big.mark = ","),
+    `Remaining` = format(n_remaining, big.mark = ","),
+    `Specific Exclusion Breakdown` = exclusion_detail
+  ) |>
+  kable(caption = "Table S1. Sequential Cohort Attrition Counts Matching CONSORT Flow Diagram")
+```
+
+---
+
+## Baseline Characteristics & Confounding by Indication (Table 1)
+
+Inspection of unweighted standardized mean differences (SMDs) demonstrates pronounced **confounding by indication** across clinical practice variables:
+
+- **Prior Adjuvant Therapy & Backbone Selection ($|\text{SMD}| = 0.820$):** Patients recurring after prior neoadjuvant/adjuvant therapy (typically oxaliplatin-based) were heavily channeled into **irinotecan doublets + bevacizumab** (`FOLFIRI/CAPIRI`: $51.2\%$ of `Chemo + Bev` vs. $15.4\%$ of `Chemo Alone`), whereas treatment-naive patients predominantly received `FOLFOX/CAPOX` alone ($81.9\%$ vs. $46.3\%$).
+- **Institutional Practice Differences ($|\text{SMD}| = 0.587$):** MSK contributed $60.6\%$ of `Chemo Alone` vs. $32.5\%$ of `Chemo + Bevacizumab` (reflecting surgical/resection-oriented upfront FOLFOX pathways), whereas DFCI ($44.7\%$ vs. $30.9\%$) and VICC ($22.8\%$ vs. $8.5\%$) used upfront bevacizumab more frequently.
+- **Higher Baseline Metastatic Burden in `Chemo + Bevacizumab` ($|\text{SMD}| = 0.388$):** Multi-organ baseline metastases ($\ge 2$ organ regions known $\le T_0$: $54.5\%$ vs. $35.5\%$), liver metastases ($72.4\%$ vs. $60.2\%$), and thoracic metastases ($39.8\%$ vs. $28.2\%$) were all substantially more prevalent in the bevacizumab arm, while rectal primaries were less prevalent ($24.4\%$ vs. $34.7\%$).
+- **Sequencing Timing:** Although only $19.1\%$ ($73/382$) had their final NGS *report* returned $\le T_0$, **$94.8\%$ ($362/382$)** had their sequenced tumor *biopsy specimen* collected $\le T_0$, with a median delayed-entry offset $L_i$ of **$1.1$ months** (IQR $0.3\text{–}2.3$).
+
+```{r table1}
+t1_df |>
+  mutate(
+    characteristic = if_else(str_starts(characteristic, "  "),
+                             paste0("\u00a0\u00a0\u00a0\u00a0", str_trim(characteristic)),
+                             characteristic)
+  ) |>
+  rename(
+    `Baseline Characteristic` = characteristic,
+    `Overall (N = 382)` = overall,
+    `Chemo + Bevacizumab (n = 123)` = chemo_plus_bev,
+    `Chemo Alone (n = 259)` = chemo_alone,
+    `Unweighted SMD` = smd_unweighted
+  ) |>
+  kable(caption = "Table 1. Baseline Demographic, Clinical, Anatomical, and Molecular Characteristics by First-Line Strategy")
+```
+
+### Covariate Missingness
+Only 3 of 16 propensity-score covariates had missing values: `race_ethnicity` ($3.4\%$), primary tumor `sidedness` (`"Other"`/unspecified, $4.2\%$), and baseline serum `log10(CEA + 1)` within $[-60, 0]$ days of $T_0$ ($20.4\%$, meeting the pre-specified $<50\%$ threshold for inclusion via $m = 20$ chained-equations imputation incorporating the left-truncated Nelson-Aalen cumulative hazard). All 8 institutional NGS panels covered `KRAS`, `NRAS`, and `BRAF`; pathology `MSI/MMR` status was untested/indeterminate within $\le T_0 + 30$d in $22.5\%$ of patients and modeled explicitly as a distinct clinical state.
+
+---
+
+## Propensity Score Weighting, Positivity & Covariate Balance
+
+![Propensity Score Overlap and Analysis Weight Distributions](../outputs/figures/ps_overlap_and_weights.png){width=98%}
+
+```{r weight-diag}
+w_df |>
+  rename(
+    Estimator = estimator,
+    Group = group,
+    N = n,
+    ESS = ess,
+    Mean = mean_w,
+    SD = sd_w,
+    Min = min_w,
+    Median = med_w,
+    P99 = p99_w,
+    Max = max_w,
+    `n > 10` = n_gt_10
+  ) |>
+  select(Estimator, Group, N, ESS, Mean, SD, Min, Median, P99, Max, `n > 10`) |>
+  kable(caption = "Table 2. Propensity Score Weight Distribution and Effective Sample Size (ESS) Diagnostics")
+```
+
+- **Positivity & Extreme-Weight Protocol Rule:** Estimated propensity scores overlapped across $(0.005, 0.927)$, but low propensity scores among MSK/oxaliplatin patients who received bevacizumab yielded one pooled stabilized IPTW weight $> 10$ ($\max = 11.16$, `Chemo + Bev` $\text{ESS} = 45.2$). Per Protocol Section 5.3, this automatically triggered **1st/99th percentile weight trimming** ($\max = 4.79$, lifting `Chemo + Bev` $\text{ESS}$ to $64.5$) alongside **Overlap Weighting** ($\text{ESS} = 100.5$ and $148.1$, bounded weights).
+- **Post-Weighting Balance:** Maximum $|\text{SMD}|$ declined from **$0.820$** unweighted to **$0.130$** under sIPTW (only minor residual $|\text{SMD}|$ of $0.10\text{–}0.13$ on 6 of 32 indicator terms, automatically triggering our pre-specified **doubly robust covariate-augmented weighted Cox** check) and **$0.000$** (exact mean balance) under Overlap Weighting.
+
+![Love Plot of Absolute Standardized Mean Differences Before and After Weighting](../outputs/figures/love_plot_balance.png){width=95%}
+
+---
+
+## Primary Comparative Results, Non-Proportional Hazards & RMST
+
+### Reversal of Confounded Unadjusted Association
+
+:::: {.columns}
+::: {.column width="50%"}
+![Unadjusted Delayed-Entry KM](../outputs/figures/km_unadjusted_rwpfs.png){width=100%}
+:::
+::: {.column width="50%"}
+![Stabilized IPTW Weighted Delayed-Entry KM](../outputs/figures/km_weighted_rwpfs.png){width=100%}
+:::
+::::
+
+```{r primary-table}
+prim_df |>
+  transmute(
+    Estimator = model,
+    `N (Events)` = sprintf("%d (%d)", n_total, n_events),
+    `Cox HR (95% CI)` = sprintf("%.2f (%.2f-%.2f)", hr, ci_low, ci_high),
+    `p-value` = sprintf("%.4f", p_value),
+    `PH Test p` = if_else(is.na(ph_p_value), "—", sprintf("%.3f", ph_p_value)),
+    `12-Mo RMST Diff (95% CI)` = sprintf("%+.2f mo (%+.2f to %+.2f)", rmst_diff_12m, ci_low_diff_12m, ci_high_diff_12m),
+    `24-Mo RMST Diff (95% CI)` = sprintf("%+.2f mo (%+.2f to %+.2f)", rmst_diff_24m, ci_low_diff_24m, ci_high_diff_24m),
+    `E-value (Pt / CI)` = if_else(is.na(evalue_point), "—", sprintf("%.2f / %.2f", evalue_point, evalue_ci))
+  ) |>
+  kable(caption = "Table 3. Primary, Co-Primary, and Unadjusted Left-Truncated Survival and RMST Estimates")
+```
+
+### Clinical Interpretation & Benchmarking Against Phase III Randomized Trials
+1. **Confounding Reversal Toward RCT Benchmarks:** Adjusting for baseline backbone, center, prior adjuvant failure, and metastatic burden reverses the crude hazard ratio from **$1.46$** (apparent harm) to **$0.82$** (primary sIPTW) and **$0.72$** (doubly robust), shifting weighted median `rwPFS` to **$9.6$ vs. $7.2$ months**. This closely parallels the landmark Phase III **NO16966** trial ($N = 1,401$, FOLFOX-4/XELOX $\pm$ bevacizumab: PFS $\text{HR} = 0.83$, 97.5% CI $0.72\text{–}0.95$; median PFS $9.4$ vs. $8.0$ months; Saltz et al., *JCO* 2008), while demonstrating why $N = 382$ (`ESS` $45.2 / 191.8$) lacks statistical power to exclude unity.
+2. **Why Proportional Hazards Is Violated ($p = 0.0026$):** In the weighted KM plot, `Chemo + Bevacizumab` maintains clear separation above `Chemo Alone` throughout active 1L therapy (months 2–14), after which both curves converge to a $\sim 22\%$ progression-free plateau by months 15–18. This classic oncology "early separation, converging tail" pattern violates constant proportional hazards and makes **12-month RMST (`+1.61` months under sIPTW; `+1.49` months under Overlap Weighting)** a more faithful summary of on-treatment progression delay than a single time-averaged hazard ratio.
+3. **Sensitivity to Unmeasured Confounding (E-value):** The primary sIPTW point estimate ($\text{HR} = 0.82$) has an **E-value of $1.57$** (CI E-value $= 1.00$ because the 95% CI spans $1.0$). An unmeasured confounder such as poor ECOG performance status ($\ge 2$) or acute surgical bleeding risk—if imbalanced $1.6$-fold between arms and associated $1.6$-fold with progression/death—could shift the point estimate across the null, underscoring why causal claims are inappropriate.
+
+---
+
+## Sensitivity Analyses, Secondary Endpoints & Molecular Subgroups
+
+![Comprehensive Forest Plot Across Primary, Secondary, and Pre-Specified Sensitivity Analyses](../outputs/figures/sensitivity_forest_plot.png){width=98%}
+
+### Summary Across Pre-Specified Sensitivity Axes
+- **Left-truncation / biopsy timing:** Restricting to the **$94.8\%$ ($N = 362$)** of patients whose sequenced tumor *biopsy* was collected on or before $T_0$ yields **HR = 0.74** (95% CI 0.40–1.38). In contrast, restricting strictly to NGS *reports* returned $\le T_0$ collapses sample size by $81\%$ to **$N = 73$** ($37$ events; **HR = 1.24**, 95% CI 0.63–2.43), confirming why delayed-entry risk-set modeling is essential in GENIE BPC.
+- **Cycle-2 Bevacizumab & Maintenance Censoring:** Consolidating Cycle-2 bevacizumab additions within a **28-day landmark** ($N = 432$, $349$ events) yields **HR = 0.86** (95% CI 0.56–1.30). Removing regimen-switch censoring via our **ITT-analog uncensored-at-switch `rwPFS`** (reconstructed directly from PRISSMM imaging, medical oncology notes, and death dates; $N = 443$, $360$ events) yields **HR = 0.87** (95% CI 0.57–1.33), and **imaging-only `rwPFS`** (`tt_pfs_i_g_days`, $187$ events) yields **HR = 0.85** (95% CI 0.48–1.49).
+- **Secondary Clinical Endpoints:** Propensity-weighted **1L Real-World Overall Survival (`rwOS`)** yields **HR = 0.90** (95% CI 0.60–1.34 in $N = 443$; consistent with NO16966's modest OS $\text{HR} = 0.89$, $p = 0.077$), and **1L Real-World Time to Next Treatment (`rwTTNT`)** yields **HR = 0.85** (95% CI 0.54–1.33).
+
+### Exploratory Molecular Subgroups
+```{r subgroups}
+sub_df |>
+  transmute(
+    Biomarker = biomarker,
+    Subgroup = subgroup,
+    `N (Bev / Chemo)` = sprintf("%d (%d / %d)", n_total, n_bev, n_chemo),
+    Events = n_events,
+    `Weighted HR (95% CI)` = if_else(is.na(hr), "Not estimable (<10 events)", sprintf("%.2f (%.2f-%.2f)", hr, ci_low, ci_high)),
+    `Interaction p` = if_else(is.na(p_interaction), "—", sprintf("%.3f", p_interaction)),
+    Interpretation = note
+  ) |>
+  kable(caption = "Table 4. Exploratory Propensity-Weighted Molecular Subgroup Estimates (Primary Risk Set, N = 382)")
+```
+
+No statistically significant treatment-by-biomarker interaction was observed across somatic *RAS* ($p_{\text{int}} = 0.93$; `RAS WT` $\text{HR} = 0.81$ vs. `RAS Mutated` $\text{HR} = 0.79$) or *BRAF* V600E ($p_{\text{int}} = 0.54$; $n = 21$ V600E), while `MSI-H / dMMR` had only $n = 14$ patients ($7$ per arm, $7$ events) and could not be reliably estimated.
+
+---
+
+## Pipeline Validation Controls & Root-Cause Investigation
+
+To audit multi-table joins, delayed-entry risk sets, and genomic variant linkage, all pre-specified positive and negative controls were executed and reported without selective filtering:
+
+![Three-Panel Pipeline Validation Controls Summary](../outputs/figures/pipeline_controls_panel.png){width=98%}
+
+1. **Positive Control 1 (AJCC Stage at Diagnosis vs. Delayed-Entry OS, $N = 1,388$, $661$ deaths) — Passed:** Stage IV vs. Stage I–III yielded **adjusted HR = 2.91 (95% CI 2.45–3.46, $p < 0.0001$)** with strict monotonic ordering across Stage I (ref), Stage II ($\text{HR} = 1.21$), Stage III ($\text{HR} = 1.88$), and Stage IV ($\text{HR} = 4.58$). Notably, omitting left truncation inflated naive Stage IV median OS from **25.7 to 38.1 months** (+12.4 months of pre-sequencing immortal time), validating the delayed-entry implementation.
+2. **Positive Control 2 (Somatic *BRAF* V600E vs. OS & `rwPFS`) — Mortality Direction Confirmed; `rwPFS` Attenuation Diagnosed:**
+   - Somatic *BRAF* V600E exhibited the expected adverse mortality hazard on 1L `rwOS` (**HR = 1.53**, 95% CI 0.77–3.07 in $N = 443$; **HR = 1.27** in $N = 382$) and across all metastatic CRC (**HR = 1.39**, 95% CI 0.95–2.03, $p = 0.091$ in $N = 1,204$, $n = 77$ *BRAF* V600E).
+   - However, *BRAF* V600E did **not** exhibit elevated progression hazard on delayed-entry `rwPFS` ($\text{HR} = 0.73\text{–}0.88$). Root-cause audit across the full $N = 1,204$ metastatic cohort revealed why: **38 of 77 ($49.4\%$) *BRAF* V600E mCRC patients had already progressed *prior* to their institutional NGS report return date**, depleting fulminant early *BRAF* V600E progressors from the post-NGS `rwPFS` risk set ($n = 77 \to 39$). This provides direct empirical proof of **left-truncation survivor depletion** in clinicogenomic registries (Brown et al., *JAMA Oncol* 2022).
+3. **Negative Controls (Biologically Inert Exposures vs. 1L `rwPFS`) — Passed:** Pre-specified silent somatic variant status yielded a null association (**HR = 0.81**, 95% CI 0.31–2.13, $p = 0.67$; $n = 8$ carriers due to GENIE MAF synonymous-variant pre-filtering), corroborated by a high-power post-hoc check on odd vs. even numeric patient Record ID parity ($n = 193$ vs. $189$; **HR = 1.07**, 95% CI 0.81–1.42, $p = 0.63$).
+
+---
+
+## What Would We Do With Larger / Richer Real-World Data? & Conclusions
+
+### Extensions With Larger Clinicogenomic Datasets
+With a larger contemporary EHR-genomic dataset (e.g., $N > 5,000$ 1L mCRC patients with baseline ECOG performance status, surgical procedures, comorbidities, and pre-treatment liquid/tissue NGS):
+
+1. **Direct adjustment for ECOG performance status and vascular/surgical contraindications** (recent colectomy, bowel perforation, thromboembolism, uncontrolled hypertension) to close the primary unmeasured confounding pathways.
+2. **Clone-Censor-Weight (CCW) & Parametric g-Formula per-protocol emulation** to explicitly estimate sustained bevacizumab maintenance strategies following planned oxaliplatin stop-and-go de-escalation, rather than baseline treatment-initiation analogs alone.
+3. **Cross-cohort pipeline replication** on the public **GENIE BPC NSCLC v2.0-public** cohort to demonstrate generalizability of the target trial emulation architecture across tumor types.
+
+### Conclusions
+In AACR Project GENIE BPC `CRC v2.0-public`, naive unadjusted comparison of first-line chemotherapy + bevacizumab versus chemotherapy alone produces a severely confounded apparent harm ($\text{HR} = 1.46$). Emulating a pre-specified target trial with aligned time zero, delayed-entry risk sets, panel-aware biomarker coding, multiple imputation, and propensity score weighting reverses this artifact ($\text{sIPTW HR} = 0.82$; doubly robust $\text{HR} = 0.72$; 12-month RMST difference $+1.61$ months), yielding point estimates consistent with Phase III trial benchmarks while transparently illustrating non-proportional hazards, modest public-release precision, unmeasured clinical confounding, and left-truncation survivor depletion of aggressive molecular subtypes.

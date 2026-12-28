@@ -27,7 +27,7 @@ renv/python/
 renv/staging/
 
 # Quarto / rendered intermediates
-/.quarto/
+.quarto/
 *_cache/
 *_files/
 
