@@ -2,7 +2,7 @@
 
 A portfolio project demonstrating end-to-end real-world evidence (RWE) methodology—target trial specification, multi-table clinical cohort construction, handling of time-related biases and confounding, pipeline validation controls, and sensitivity analyses—using observational oncology data from the **AACR Project GENIE Biopharma Collaborative (BPC) Colorectal Cancer (CRC) v2.0-public** release.
 
-> **Status:** Phase 1 pre-specified protocol ([docs/protocol.md](docs/protocol.md)), relational data map ([docs/data_map.md](docs/data_map.md)), pinned R environment (`renv.lock`), and outcome-blinded ingestion scripts committed prior to data download (awaiting Synapse ACT approval on `syn39433168` to populate exact table row counts). Zero outcome data have been inspected.
+> **Status:** **Phase 1 Complete.** Pre-specified target trial protocol ([docs/protocol.md](docs/protocol.md)) and verified relational data map ([docs/data_map.md](docs/data_map.md)) committed prior to any outcome data inspection (90 outcome/follow-up columns programmatically blinded during Phase 1 schema & feasibility verification). Ready for Phase 2 (Cohort Construction).
 
 ## Primary Research Question
 
