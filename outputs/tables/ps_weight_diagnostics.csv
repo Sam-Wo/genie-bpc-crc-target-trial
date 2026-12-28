@@ -1,0 +1,10 @@
+estimator,group,n,ess,mean_w,sd_w,min_w,p25_w,med_w,p75_w,p99_w,max_w,n_gt_10
+"Stabilized IPTW (ATE, Primary)",Chemo + Bevacizumab,123,45.2,1.007,1.326,0.347,0.454,0.643,0.875,6.7,11.158,1
+"Stabilized IPTW (ATE, Primary)",Chemo Alone,259,191.8,1.016,0.602,0.682,0.739,0.81,1.004,4.166,4.76,0
+"Stabilized IPTW (ATE, Primary)",Overall,382,213.8,1.013,0.899,0.347,0.707,0.783,0.967,4.664,11.158,1
+Stabilized IPTW (1st/99th Trimmed),Chemo + Bevacizumab,123,64.5,0.931,0.891,0.367,0.454,0.643,0.875,4.731,4.791,0
+Stabilized IPTW (1st/99th Trimmed),Chemo Alone,259,193.6,1.014,0.59,0.682,0.739,0.81,1.004,4.14,4.519,0
+Stabilized IPTW (1st/99th Trimmed),Overall,382,254.1,0.987,0.701,0.367,0.707,0.783,0.967,4.44,4.791,0
+"Overlap Weighting (ATO, Co-Primary)",Chemo + Bevacizumab,123,100.5,0.484,0.23,0.073,0.289,0.498,0.627,0.95,0.97,0
+"Overlap Weighting (ATO, Co-Primary)",Chemo Alone,259,148.1,0.23,0.199,0.005,0.082,0.163,0.323,0.835,0.852,0
+"Overlap Weighting (ATO, Co-Primary)",Overall,382,239.5,0.312,0.241,0.005,0.115,0.24,0.478,0.909,0.97,0

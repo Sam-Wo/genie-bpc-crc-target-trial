@@ -1,0 +1,17 @@
+variable,n_missing_overall,pct_missing_overall,n_missing_bev,pct_missing_bev,n_missing_chemo,pct_missing_chemo
+age_t0,0,0,0,0,0,0
+sex_f,0,0,0,0,0,0
+race_eth_f,13,3.4,4,3.25,9,3.47
+inst_f,0,0,0,0,0,0
+year_era_f,0,0,0,0,0,0
+sidedness_f,16,4.19,8,6.5,8,3.09
+met_pres_f,0,0,0,0,0,0
+backbone_f,0,0,0,0,0,0
+liver_mets_i,0,0,0,0,0,0
+thorax_mets_i,0,0,0,0,0,0
+abdomen_mets_i,0,0,0,0,0,0
+multi_organ_mets,0,0,0,0,0,0
+ras_f,0,0,0,0,0,0
+braf_f,0,0,0,0,0,0
+msi_f,0,0,0,0,0,0
+log10_cea,78,20.42,42,34.15,36,13.9

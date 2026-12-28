@@ -2,7 +2,7 @@
 
 A portfolio project demonstrating end-to-end real-world evidence (RWE) methodology—target trial specification, multi-table clinical cohort construction, handling of time-related biases and confounding, pipeline validation controls, and sensitivity analyses—using observational oncology data from the **AACR Project GENIE Biopharma Collaborative (BPC) Colorectal Cancer (CRC) v2.0-public** release.
 
-> **Status:** **Phase 2 Complete.** Reproducible cohort pipeline ([scripts/02_build_cohort.R](scripts/02_build_cohort.R)), CONSORT attrition table & flow diagram ([outputs/figures/consort_flow.png](outputs/figures/consort_flow.png)), and baseline characteristics Table 1 with SMDs ([outputs/tables/table1_baseline.md](outputs/tables/table1_baseline.md)) built and verified ($N = 382$ primary risk-set cohort: $n = 123$ `Chemo + Bevacizumab`, $n = 259$ `Chemo Alone`). Ready for Phase 3 (Primary & Sensitivity Analyses).
+> **Status:** **Phase 3 Complete.** Primary, co-primary, and 22 pre-specified sensitivity & secondary endpoint analyses executed ([scripts/03_run_analysis.R](scripts/03_run_analysis.R); summary in [outputs/tables/phase3_results_summary.md](outputs/tables/phase3_results_summary.md)). Ready for Phase 4 (Pipeline Validation Controls).
 
 ## Primary Research Question
 
