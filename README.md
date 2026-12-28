@@ -2,7 +2,7 @@
 
 A reproducible, end-to-end **real-world evidence (RWE) & clinical data science portfolio project** implementing **target trial emulation** on multi-table EHR-curated and next-generation sequencing (NGS) oncology data from the **AACR Project GENIE Biopharma Collaborative (BPC) Colorectal Cancer (`CRC v2.0-public`, `syn39433168`)** release ($N = 1,485$ patients across MSK, DFCI, and VICC).
 
-> **Status:** **Complete (All 5 Phases Executed & Verified).** Pre-specified protocol committed prior to data download (`3b2ae4f`); reproducible one-command cohort, propensity-score survival/RMST pipeline, positive/negative validation controls, and self-contained Quarto report rendered (`report/target_trial_crc_report.html`).
+> **Status:** **Complete (All 5 Phases Executed & Verified).** Pre-specified protocol committed prior to data download (`3b2ae4f`); reproducible one-command cohort, propensity-score survival/RMST pipeline, positive/negative validation controls, [Executive One-Pager](report/executive_one_pager.md), and self-contained Quarto report rendered (`report/target_trial_crc_report.html`).
 
 ---
 

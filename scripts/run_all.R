@@ -80,6 +80,14 @@ if (q_status != 0L) {
   stop("Quarto rendering failed with exit status ", q_status, call. = FALSE)
 }
 
+q_status_1p <- system2(
+  command = quarto_bin,
+  args = c("render", "report/executive_one_pager.qmd")
+)
+if (q_status_1p != 0L) {
+  stop("One-pager Quarto rendering failed with exit status ", q_status_1p, call. = FALSE)
+}
+
 total_mins <- round(as.numeric(difftime(Sys.time(), t_start, units = "mins")), 2)
 message("\n======================================================================")
 message(" Pipeline Complete in ", total_mins, " minutes!")

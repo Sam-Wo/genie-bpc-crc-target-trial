@@ -1,0 +1,13 @@
+---
+title: "Executive One-Pager: Target Trial Emulation in Real-World Metastatic CRC"
+subtitle: "1L Chemotherapy With vs. Without Bevacizumab — AACR Project GENIE BPC (CRC v2.0-public)"
+date: last-modified
+format:
+  html:
+    theme: cosmo
+    embed-resources: true
+    toc: false
+    fontsize: 0.94em
+---
+
+{{< include executive_one_pager.md >}}
